@@ -1,0 +1,60 @@
+[
+  {
+    "name": "Subscribe the SOC to security incidents",
+    "type": "global",
+    "content": "HeraldManiphestTaskAdapter",
+    "match": "all",
+    "repeat": "first",
+    "conditions": [
+      {"field": "maniphest.task.title", "condition": "contains", "value": "[incident]"},
+      {"field": "projects", "condition": "any", "projects": ["SOC"]}
+    ],
+    "actions": [
+      {"action": "subscribers.add", "projects": ["SOC"], "users": ["tommy.svensson"]}
+    ]
+  },
+  {
+    "name": "Flag incidents assigned to me",
+    "type": "personal",
+    "author": "viola.larsson",
+    "content": "HeraldManiphestTaskAdapter",
+    "match": "all",
+    "repeat": "every",
+    "conditions": [
+      {"field": "maniphest.task.assignee", "condition": "isany", "users": ["viola.larsson"]},
+      {"field": "rule", "condition": "conditions", "rule": "Subscribe the SOC to security incidents"}
+    ],
+    "actions": [
+      {"action": "flag", "value": "4"}
+    ]
+  },
+  {
+    "name": "Mail the manager about work-in-progress revisions",
+    "type": "global",
+    "content": "differential",
+    "match": "any",
+    "repeat": "every",
+    "disabled": true,
+    "conditions": [
+      {"field": "differential.revision.title", "condition": "regexp", "value": "@^(WIP|DRAFT)\\b@i"}
+    ],
+    "actions": [
+      {"action": "email.other", "users": ["mikael.wallin"]},
+      {"action": "nothing"}
+    ]
+  },
+  {
+    "name": "Audit hotfix commits to the firmware",
+    "type": "object",
+    "object": "GUNNAR",
+    "content": "commit",
+    "match": "all",
+    "repeat": "every",
+    "conditions": [
+      {"field": "diffusion.commit.message", "condition": "contains", "value": "[hotfix]"}
+    ],
+    "actions": [
+      {"action": "diffusion.auditors.add", "projects": ["SOC"]}
+    ]
+  }
+]

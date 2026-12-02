@@ -225,6 +225,27 @@ password and token are obviously-fake sample values. K1's note text is seeded
 too, but `passphrase.query` has no material key for a note, so no Conduit
 client can read it: `passphrase show K1 -s` fails the way K2 does.
 
+### Herald Rules
+
+Four Herald rules, created in data file order so the H numbers follow it.
+Between them they cover each shape a rule's parts take:
+
+| | Rule type | Covers |
+|---|-----------|--------|
+| **H1** Subscribe the SOC to security incidents | `global` | a text condition, a list of projects, and an action targeting a project and a user |
+| **H2** Flag incidents assigned to me | `personal`, by `viola.larsson` | a rule written by someone other than the admin, a condition on another rule (H1), and a target that is a plain key |
+| **H3** Mail the manager about work-in-progress revisions | `global`, **disabled** | a disabled rule, any-of matching, a regular expression, and an action with no target |
+| **H4** Audit hotfix commits to the firmware | `object`, on `rGUNNAR` | a rule that hangs off one repository |
+
+Conduit has no method that creates a rule, so the module applies the same
+transactions the web UI's rule editor does. Every version is seeded with them,
+though only Phorge `master` can list them back, see the
+[Support Matrix](support-matrix.md).
+
+The rules are live, so each asks for a marker nothing here writes, `[incident]`
+in a task title or `[hotfix]` in a commit message, or is disabled. A test that
+puts one of those markers in a title is asking for the rule to fire.
+
 ### Git over SSH
 
 Phorge serves git over SSH as well as HTTP, from a second container in the
@@ -449,6 +470,7 @@ phorge/seed/
 | `credentials` | auth | Passphrase credentials, through Phorge's editors |
 | `repositories` | auth, users | hosted git repositories and their history, through `diffusion.repository.edit` |
 | `sshkeys` | auth | the admin's SSH key from `k8s/base/ssh/phabfive-insecure.pub`, through Phorge's editor |
+| `herald` | auth, users, teams, repositories | Herald rules, in data file order, through Phorge's editor |
 
 Every module is idempotent - it creates only what is missing - so restarting the
 pod duplicates nothing. `PHORGE_SEED` is `all` by default; to seed only part of
