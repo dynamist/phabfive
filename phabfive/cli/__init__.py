@@ -22,6 +22,7 @@ from phabfive.exceptions import PhabfiveConnectionException, PhabfiveException
 from phabfive.cli.cache import cache_app
 from phabfive.cli.diffusion import diffusion_app
 from phabfive.cli.edit import edit_command
+from phabfive.cli.herald import herald_app
 from phabfive.cli.maniphest import maniphest_app
 from phabfive.cli.passphrase import passphrase_app
 from phabfive.cli.paste import paste_app
@@ -140,6 +141,7 @@ def preprocess_monograms(argv: list[str]) -> list[str]:
         K123 → passphrase show K123
         P123 → paste show P123
         R123 → diffusion repo show R123
+        H123 → herald show H123
     """
     if len(argv) < 2:
         return argv
@@ -344,6 +346,7 @@ app.add_typer(diffusion_app, name="diffusion")
 app.command(name="edit")(edit_command)
 app.add_typer(paste_app, name="paste")
 app.add_typer(project_app, name="project")
+app.add_typer(herald_app, name="herald")
 app.add_typer(user_app, name="user")
 app.add_typer(maniphest_app, name="maniphest")
 app.add_typer(spec_app, name="spec")

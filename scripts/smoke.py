@@ -59,6 +59,7 @@ COMMAND_GROUPS = [
     "diffusion",
     "passphrase",
     "paste",
+    "herald",
     "user",
     "cache",
     "spec",

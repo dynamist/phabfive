@@ -10,6 +10,7 @@ Phabfive currently supports the following Phabricator/Phorge applications:
 - **Diffusion** - List and show repositories, their branches and tags, clone URIs, add repositories, manage URIs and policies
 - **Paste** - List, get, and add code pastes
 - **Project** - Show, search, create and edit projects, their members, subprojects, milestones and policies
+- **Herald** - Search and show Herald rules, with their conditions and actions (read-only)
 - **User** - Get information about the logged-in user
 - **Maniphest** - Add comments, show task details, create tasks, and search with advanced project filtering and transition filtering
 - **Edit** - Unified editing interface with auto-detection, batch operations, and smart column/priority navigation
@@ -83,6 +84,7 @@ For detailed setup instructions, see the [README](https://github.com/dynamist/ph
 - **[Repository Configuration](repository-config.md)** - Name a repository's instance, workboard and tag hints in its `.arcconfig`
 - **[Maniphest CLI](maniphest-cli.md)** - Complete guide to task management, including advanced transition filtering
 - **[Project CLI](project-cli.md)** - Show, search, create and edit projects, subprojects and milestones
+- **[Herald CLI](herald-cli.md)** - Search and show Herald rules, what their conditions test and what their actions do
 - **[Edit CLI](edit-cli.md)** - Unified editing with auto-detection, batch operations, and smart navigation
 - **[Diffusion URIs](diffusion-uri.md)** - How a repository's URIs work: origin, I/O, display and disabled
 - **[Policies](policies.md)** - Who can see, edit, push to or comment on repositories and tasks

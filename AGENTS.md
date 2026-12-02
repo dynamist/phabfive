@@ -146,6 +146,16 @@ what fails where and why. Keep it true:
   constraint sends it as before, and only on `rejects_constraint` remembers that and falls back,
   so a server that has it is asked exactly what it always was - `search_projects` in
   `phabfive/project/fetchers.py` is the pattern
+- A whole *method* a version lacks is asked about before it is called, never found out by
+  calling: the `phabricator` client routes a method it was not told about to another one, so
+  the error names `rule.search` where `herald.rule.search` was meant. `Herald.require_rule_search`
+  is the pattern: `supports_method`, then a `PhabfiveUnsupportedException` whose sentence says
+  which servers have it
+- Something only Phorge `master` has is expected to fail everywhere else with `unreleased()`
+  from `tests/phorge_versions.py`, strictly, `stable` included. When a release carries it the
+  tests pass on `stable` unexpectedly, which fails the pull request leg on purpose: switch the
+  mark to `missing_before("<that release>")` and name the release in the Known Gaps row.
+  Herald is the one such feature today
 - The weekly Kubernetes run is the full measurement. `.github/workflows/support-matrix.yml`
   reads it with `scripts/support_matrix.py --update-doc`: when it agrees with the run the doc
   cites, a bot commit to `main` moves "Last measured on" to it, and nothing else in the doc is
@@ -206,7 +216,7 @@ what fails where and why. Keep it true:
 
 ### CLI Layer (`cli/`)
 - Uses `typer` for argument parsing with built-in shell completion
-- Modular structure: `__init__.py` (main app), `maniphest.py`, `diffusion.py`, `paste.py`, `user.py`, `passphrase.py`, `repl.py`
+- Modular structure: `__init__.py` (main app), `maniphest.py`, `diffusion.py`, `paste.py`, `herald.py`, `user.py`, `passphrase.py`, `repl.py`
 - Monogram shortcuts via `preprocess_monograms()`: `phabfive T123` expands to `phabfive maniphest show T123`
 - Entry point: `cli_entrypoint()`
 - Shell completion: `phabfive --install-completion bash|zsh|fish`
@@ -242,6 +252,14 @@ Complex features use a consistent subpackage structure:
 ### Simpler Modules
 - `paste.py`, `user.py` - single-file implementations
 - `transitions/` - state machine for task status/priority/column changes
+- `herald/` - Herald rules, read-only: `herald.rule.search` is the only Herald method Conduit
+  has. `formatters.py` is the one place that reads its field names. A rule's fields,
+  conditions and actions are shown as Herald stores them and only PHIDs are named, so no
+  table of labels has to follow Phorge. Its monogram is `HERALD_MONOGRAM`, and `H` is in
+  `MONOGRAM_SHORTCUT` but **not** in `MONOGRAMS`: that table is also the spec format's
+  reference grammar, and no spec key takes a rule yet. Rules are seeded by
+  `phorge/seed/modules/herald.php` on every version, through the rule editor's own
+  transactions, because nothing in Conduit creates one
 
 ### Completion Cache (`cache.py`)
 

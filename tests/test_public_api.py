@@ -55,6 +55,7 @@ BANNED = [
     "phabfive.maniphest",
     "phabfive.diffusion",
     "phabfive.edit",
+    "phabfive.herald",
     "phabfive.passphrase",
     "phabfive.paste",
     "phabfive.project",
@@ -121,6 +122,7 @@ class TestResolution:
         for name in (
             "Diffusion",
             "Edit",
+            "Herald",
             "Maniphest",
             "Passphrase",
             "Paste",

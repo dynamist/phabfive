@@ -39,6 +39,7 @@ GROUPS = [
     ["diffusion"],
     ["paste"],
     ["project"],
+    ["herald"],
     ["user"],
     ["maniphest"],
     ["spec"],
@@ -52,6 +53,7 @@ LEAVES = [
     ["paste", "create"],
     ["project", "search"],
     ["passphrase", "show"],
+    ["herald", "search"],
     ["edit"],
 ]
 

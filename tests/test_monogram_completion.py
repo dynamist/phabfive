@@ -26,6 +26,7 @@ SUBCOMMANDS = [
     "diffusion",
     "paste",
     "project",
+    "herald",
     "user",
     "maniphest",
     "spec",
@@ -47,7 +48,7 @@ def _values(args, incomplete):
 
 class TestRootCompletion:
     def test_offers_subcommands_and_monogram_letters(self):
-        assert _values([], "") == SUBCOMMANDS + ["T", "K", "P", "R"]
+        assert _values([], "") == SUBCOMMANDS + ["T", "K", "P", "R", "H"]
 
     def test_letters_describe_the_shortcut(self):
         helps = dict(_complete([], ""))
@@ -55,6 +56,7 @@ class TestRootCompletion:
         assert helps["K"] == "passphrase show K123"
         assert helps["P"] == "paste show P123"
         assert helps["R"] == "diffusion repo show R123"
+        assert helps["H"] == "herald show H123"
 
     def test_after_global_options(self):
         assert "T" in _values(["--format", "json"], "")
@@ -62,14 +64,18 @@ class TestRootCompletion:
     def test_typed_prefix_completes_subcommands_only(self):
         assert _values([], "p") == ["profile", "passphrase", "paste", "project"]
 
-    @pytest.mark.parametrize("letter", ["T", "K", "P", "R"])
+    @pytest.mark.parametrize("letter", ["T", "K", "P", "R", "H"])
     def test_bare_letter_is_not_offered(self, letter):
         """The shell would accept it with a space before the number."""
         assert _values([], letter) == []
 
     @pytest.mark.parametrize(
         "monogram, expansion",
-        [("T123", "maniphest show T123"), ("R7", "diffusion repo show R7")],
+        [
+            ("T123", "maniphest show T123"),
+            ("R7", "diffusion repo show R7"),
+            ("H12", "herald show H12"),
+        ],
     )
     def test_complete_monogram_is_accepted(self, monogram, expansion):
         assert _complete([], monogram) == [(monogram, expansion)]
@@ -95,6 +101,7 @@ class TestCompletionAfterMonogram:
             (["K1"], ["passphrase", "show", "K1"]),
             (["P1"], ["paste", "show", "P1"]),
             (["R1"], ["diffusion", "repo", "show", "R1"]),
+            (["H1"], ["herald", "show", "H1"]),
             # T123 "text" is the comment shortcut
             (["T123", "hello"], ["maniphest", "comment", "T123", "hello"]),
             # Global options may come before the monogram

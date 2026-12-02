@@ -9,13 +9,13 @@ Last measured on [2026-11-30](https://github.com/dynamist/phabfive/actions/runs/
 | Version | PHP it runs on | phabfive |
 |---------|----------------|----------|
 | Phorge `master` | 8.5 | Supported |
-| Phorge `stable` | 8.5 | Supported |
-| Phorge 2026.27 | 8.5 | Supported |
-| Phorge 2025.51 | 8.5 | Supported, except creating milestones ([T16605](https://we.phorge.it/T16605)) |
-| Phorge 2025.18 | 8.4 | Supported, except creating milestones ([T16605](https://we.phorge.it/T16605)) |
-| Phorge 2023.32 to 2024.35 | 8.3 | Supported, except creating milestones ([T16605](https://we.phorge.it/T16605)) |
-| Phorge 2022.37 to 2023.23 | 8.0 | Supported, except creating milestones ([T16605](https://we.phorge.it/T16605)) |
-| Phabricator (`stable` and `master`, as Phacility left it in 2022) | 8.0 | Supported, except creating milestones ([T16605](https://we.phorge.it/T16605)) |
+| Phorge `stable` | 8.5 | Supported, except listing Herald rules |
+| Phorge 2026.27 | 8.5 | Supported, except listing Herald rules |
+| Phorge 2025.51 | 8.5 | Supported, except creating milestones ([T16605](https://we.phorge.it/T16605)) and listing Herald rules |
+| Phorge 2025.18 | 8.4 | Supported, except creating milestones ([T16605](https://we.phorge.it/T16605)) and listing Herald rules |
+| Phorge 2023.32 to 2024.35 | 8.3 | Supported, except creating milestones ([T16605](https://we.phorge.it/T16605)) and listing Herald rules |
+| Phorge 2022.37 to 2023.23 | 8.0 | Supported, except creating milestones ([T16605](https://we.phorge.it/T16605)) and listing Herald rules |
+| Phabricator (`stable` and `master`, as Phacility left it in 2022) | 8.0 | Supported, except creating milestones ([T16605](https://we.phorge.it/T16605)) and listing Herald rules |
 
 Phacility still hosts Phabricator for some customers. The `phabricator-stable` version tested here is its public `stable` branch, and a hosted instance answers the same Conduit methods with the same constraints, but may carry patches that were never published.
 
@@ -27,6 +27,7 @@ Phabricator and Phorge before 2025.51 have no `status` constraint on `project.se
 
 | What | Fails on | Why |
 |------|----------|-----|
+| `herald search`, `herald show` | Phabricator, and every Phorge but `master`: `stable` and all releases through 2026.27 | There is no `herald.rule.search` Conduit method, the only one Herald has. Phorge `master` gained it in November 2026 ([T16842](https://we.phorge.it/T16842)), so the releases after 2026.27 will have it. Both commands answer with one line saying so, and exit status 1, the same line a current Phorge gives when Herald is uninstalled or closed to the account. A Phorge updated from `master` between 2026-11-12 and 2026-11-23 has the method as it was first added, which fails on every rule ([T16963](https://we.phorge.it/T16963)), and phabfive says that instead |
 | `project create --milestone-of` | Phabricator, Phorge before 2026.27 | Phorge answers HTTP 500, [T16605](https://we.phorge.it/T16605), fixed upstream in 2026.27 |
 | A repository's link is `/source/<name>/` | Phabricator, Phorge before 2026.27 | There is no `browseUri` field, and phabfive links `/R<id>` instead, which works the same |
 | A task title over 255 characters is refused | Phabricator, Phorge before 2024.35 | These versions accept it, so a create spec that relies on the refusal creates the task |
@@ -54,4 +55,4 @@ gh workflow run k8s.yml
 gh workflow run support-matrix.yml -f run_id=<run id> -f dry_run=false
 ```
 
-A test that fails on an older version because that version lacks something is expected to fail there, through `missing_before()` in `tests/phorge_versions.py`, rather than skipped, so a gap that closes shows up as an unexpected pass.
+A test that fails on an older version because that version lacks something is expected to fail there, through `missing_before()` in `tests/phorge_versions.py`, rather than skipped, so a gap that closes shows up as an unexpected pass. What only `master` has is marked with `unreleased()` instead, which expects the test to fail on every other version, `stable` included. The release that carries it then shows up as an unexpected pass on `stable`, and that is when the mark becomes a `missing_before()` naming the release.

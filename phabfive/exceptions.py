@@ -126,6 +126,20 @@ class PhabfiveTimeoutException(PhabfiveDataException):
         self.pending = list(pending)
 
 
+class PhabfiveUnsupportedException(PhabfiveDataException):
+    """
+    Raised when the server lacks what was asked of it, or has it broken.
+
+    A Conduit method an older Phorge, or Phabricator, does not have. Not a
+    bad argument and not a missing object: the same call works against a
+    newer server, and no spelling of it works against this one. A
+    PhabfiveDataException, whose handlers already answer "the server could
+    not give this", so a command that catches those reports it in one line.
+    """
+
+    pass
+
+
 class PhabfiveRemoteException(PhabfiveException):
     """Raised when the server could not be asked, or refused what was asked."""
 
@@ -177,5 +191,6 @@ __all__ = [
     "PhabfiveNotFoundException",
     "PhabfiveRemoteException",
     "PhabfiveTimeoutException",
+    "PhabfiveUnsupportedException",
     "PhabfiveValidationException",
 ]
