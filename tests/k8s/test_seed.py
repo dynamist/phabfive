@@ -279,6 +279,34 @@ def test_one_repository_is_empty_and_one_has_history(seed):
     assert [bool(record.get("branches")) for record in records].count(False) >= 1
 
 
+def test_herald_rules_follow_the_data_file_order(kubectl, seed):
+    """Every version gets the rules, whether or not it can list them.
+
+    Read from the database rather than over Conduit: `herald.rule.search` is
+    in Phorge master and nothing older, while the seed writes its rules
+    through the same editor on every version. Compared by name and not by H
+    number, so an instance that had rules before the seed first ran still
+    passes.
+    """
+    script = (
+        'mysql -h"$MYSQL_HOST" -u"$MYSQL_USER" -p"$MYSQL_PASS" -N '
+        "-D phabricator_herald "
+        '-e "SELECT ruleType, isDisabled, name FROM herald_rule ORDER BY id"'
+    )
+    rows = [
+        line.split("\t")
+        for line in kubectl(
+            "exec", "deploy/phorge", "--", "sh", "-c", script
+        ).stdout.splitlines()
+    ]
+    names = [record["name"] for record in seed["herald"]]
+
+    assert [row for row in rows if row[2] in names] == [
+        [record["type"], "1" if record.get("disabled") else "0", record["name"]]
+        for record in seed["herald"]
+    ]
+
+
 SEED_SCRIPT = "/usr/local/share/phabfive-seed/seed.php"
 TOKEN_EXPIRES = (
     "SELECT IFNULL(expires, 'never') FROM conduit_token WHERE token = :token"
