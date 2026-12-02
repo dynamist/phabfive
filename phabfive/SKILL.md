@@ -1,13 +1,13 @@
 ---
 name: phabfive
-description: "Read and change Phabricator/Phorge objects - Maniphest tasks, Pastes, Diffusion repositories, Projects and Passphrase credentials - through the phabfive CLI. Use when the user names phabfive or a Phabricator/Phorge instance, or refers to a T, P, K or R monogram such as T123. Do not use for other issue trackers such as Jira, GitHub or GitLab. Requires PHORGE_HOST and PHORGE_TOKEN."
+description: "Read and change Phabricator/Phorge objects - Maniphest tasks, Pastes, Diffusion repositories, Projects, Herald rules and Passphrase credentials - through the phabfive CLI. Use when the user names phabfive or a Phabricator/Phorge instance, or refers to a T, P, K, R or H monogram such as T123. Do not use for other issue trackers such as Jira, GitHub or GitLab. Requires PHORGE_HOST and PHORGE_TOKEN."
 ---
 
 # phabfive
 
 phabfive is a command line client for Phabricator and Phorge. It covers Maniphest
-(tasks), Paste, Diffusion (repositories), Projects and Passphrase (credentials), and
-prints machine-readable YAML or JSON on request.
+(tasks), Paste, Diffusion (repositories), Projects, Herald (rules, read-only) and
+Passphrase (credentials), and prints machine-readable YAML or JSON on request.
 
 Before anything else, confirm the CLI is configured and can reach a server:
 
@@ -107,14 +107,15 @@ Global options must come **before** the subcommand. `phabfive maniphest show T12
   4096 characters and raises instead, which real task descriptions do hit.
 - `table` is a grid, and list-shaped: `diffusion repo list`, `diffusion uri list`,
   `maniphest search`, `maniphest parents`, `maniphest subtasks`, `paste search`,
-  `project search` and `user search` render one row per record. A `show` command
+  `project search`, `herald search` and `user search` render one row per record. A `show` command
   registers no table and falls back to `rich`. The
   columns are derived from the record, a cell is cut to 60 characters, and a column empty
   in every row is dropped - so never parse it, ask for `json` instead.
 - `value` prints bare values - no keys, no header, no decoration - for piping. Which
   value is each command's own choice: `passphrase show --show-secret` prints the secret
-  (without `--show-secret` it is an error), `passphrase search` one monogram per line, `paste show` the content, and `paste search` (or
-  `paste show --no-content`) one monogram per line. No other app has one to
+  (without `--show-secret` it is an error), `passphrase search` one monogram per line, `paste show` the content, `paste search` (or
+  `paste show --no-content`) one monogram per line, and `herald search` and `herald show`
+  one monogram per line. No other app has one to
   print, so for maniphest and diffusion it silently falls back to `rich`.
 - `strict` is accepted as an alias for `yaml`, `ndjson` as an alias for `jsonl`, and
   `simple` as an alias for `value`, which it used to be called.
@@ -185,6 +186,7 @@ A bare monogram as the first argument expands to a command:
 | `P123` | `paste show P123` |
 | `K123` | `passphrase show K123` |
 | `R123` | `diffusion repo show R123` |
+| `H123` | `herald show H123` |
 
 A monogram followed by a word is **not** a read:
 
@@ -918,6 +920,46 @@ comm -23 \
   <(phabfive --format=jsonl user search --not-role=bot,list,disabled -l 0 | jq -r .User.Username | sort) \
   <(phabfive --format=json project show '#humans' --show-members | jq -r '.[0].Members[].Username' | sort)
 ```
+
+```bash
+phabfive --format=json herald search                    # every rule, disabled ones too
+phabfive --format=json herald search --status=active --rule-type=global
+phabfive --format=json herald search --affects='#security'
+phabfive --format=json herald show H12 | jq '.[0].Conditions'
+phabfive --format=yaml herald search --order=created:asc --limit=0 > herald-rules.yaml
+```
+
+`herald search` and `herald show` read Herald rules, the automation an instance runs
+when a task, a revision or a commit changes. Both answer with a `Link`, a `Rule`
+section - `Name`, `Status` (`Active` or `Disabled`), `Rule Type` (`global`, `personal`
+or `object`), `Content Type`, `Author`, `Match` (`all` or `any` of the conditions),
+`Repeat` (`every`, `first` or `change`), `Created`, `Modified` - and two lists:
+`Conditions`, each a `Field`, a `Condition` and a `Value`, and `Actions`, each an
+`Action` and a `Target`. Fields, conditions and actions are Herald's own keys
+(`maniphest.task.title`, `contains`, `subscribers.add`), not the labels the web UI
+shows. What a value or a target names is spelled `@user`, `#hashtag` or `H12` instead
+of a PHID; a PHID that is left is an object you may not see or one that no longer
+exists. A `Target` is `null` for an action that takes none.
+
+A bare `herald search` lists every rule, newest first, disabled ones included.
+`--status` is `active` (the rules that run), `disabled` or `any`; `--rule-type`,
+`--content-type`, `--author`, `--ids` and `--phids` are repeatable and comma-separated;
+`--affects` finds the rules with an action naming an object, given as `#project`,
+`@user`, a monogram or a PHID; `--order=created:asc` is oldest first and `--limit=0`
+reads every rule. There is no text search on rules, so filter the JSON with `jq`. A
+`--content-type` is spelled as a rule's `Content Type` reads -
+`HeraldManiphestTaskAdapter`, `differential`, `commit` - and a misspelled one finds
+nothing rather than failing.
+
+Herald rules are read-only: Phorge has no Conduit method that creates, edits or
+disables one, so there is no `herald create` or `herald edit`, and `phabfive edit H12`
+is `No such command 'edit'`. The one method there is, `herald.rule.search`, is in
+Phorge's `master` branch since November 2026 and in the releases after 2026.27. An
+older Phorge, and Phabricator, answer both commands with one line, `ERROR: Cannot list
+Herald rules: this server does not offer herald.rule.search ...`, and exit 1. No flag
+changes that. A current Phorge answers the same way when Herald is uninstalled or the
+account behind the token may not use Herald, since a server lists only the methods the
+caller may call.
 
 Search constraints are named per application and are not interchangeable: `paste search`
 has `--author` but no `--assigned`, and a constraint borrowed from another app fails with

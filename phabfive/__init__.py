@@ -52,8 +52,10 @@ if TYPE_CHECKING:
         PhabfiveNotFoundException,
         PhabfiveRemoteException,
         PhabfiveTimeoutException,
+        PhabfiveUnsupportedException,
         PhabfiveValidationException,
     )
+    from phabfive.herald import Herald
     from phabfive.maniphest import Maniphest
     from phabfive.passphrase import Passphrase
     from phabfive.paste import Paste
@@ -75,6 +77,7 @@ __all__ = [
     "Edit",
     "EditFailure",
     "EditPlan",
+    "Herald",
     "Maniphest",
     "Passphrase",
     "Paste",
@@ -89,6 +92,7 @@ __all__ = [
     "PhabfiveNotFoundException",
     "PhabfiveRemoteException",
     "PhabfiveTimeoutException",
+    "PhabfiveUnsupportedException",
     "PhabfiveValidationException",
     "Problem",
     "Project",
@@ -110,6 +114,7 @@ _LAZY = {
     "Edit": "phabfive.edit",
     "EditFailure": "phabfive.edit",
     "EditPlan": "phabfive.edit",
+    "Herald": "phabfive.herald",
     "Maniphest": "phabfive.maniphest",
     "Passphrase": "phabfive.passphrase",
     "Paste": "phabfive.paste",
@@ -124,6 +129,7 @@ _LAZY = {
     "PhabfiveNotFoundException": "phabfive.exceptions",
     "PhabfiveRemoteException": "phabfive.exceptions",
     "PhabfiveTimeoutException": "phabfive.exceptions",
+    "PhabfiveUnsupportedException": "phabfive.exceptions",
     "PhabfiveValidationException": "phabfive.exceptions",
     "Problem": "phabfive.spec",
     "Project": "phabfive.project",
@@ -158,6 +164,7 @@ _SUBMODULES = (
     "exceptions",
     "export",
     "fulltext",
+    "herald",
     "maniphest",
     "options",
     "ordering",

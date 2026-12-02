@@ -40,6 +40,7 @@ GROUPS = [
     ["diffusion"],
     ["paste"],
     ["project"],
+    ["herald"],
     ["user"],
     ["maniphest"],
     ["diffusion", "repo"],
@@ -94,6 +95,7 @@ def test_root_lists_its_own_commands():
         "diffusion",
         "paste",
         "project",
+        "herald",
         "user",
         "maniphest",
     ):

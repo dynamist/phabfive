@@ -2,6 +2,22 @@
 
 ## New Features
 
+* **`phabfive herald`: list and show Herald rules.** `herald search` lists every rule on
+  the instance, disabled ones included, and `herald show H12`, or just `phabfive H12`,
+  shows them one by one. A rule is its `Rule` section - name, status, rule type, content
+  type, author, whether all or any of its conditions must match, and when its actions
+  repeat - with its `Conditions` and its `Actions`. Fields, conditions and actions are
+  shown as Herald stores them (`maniphest.task.title`, `contains`, `subscribers.add`),
+  and the users, projects and other rules they name are spelled `@user`, `#hashtag` and
+  `H12` instead of PHIDs. Filter with `--status` (`active`, `disabled`, `any`),
+  `--rule-type`, `--content-type`, `--author`, `--ids`, `--phids` and `--affects`, which
+  finds the rules whose actions name a project, a user or any other object. Every
+  `--format` works, and `--format=value` prints monograms. Rules are read-only, because
+  `herald.rule.search` is the only Herald method Conduit has. Phorge gained that method
+  in November 2026, so it is in `master` and in the releases after 2026.27: an older
+  Phorge, and Phabricator, are told so in one line, `PhabfiveUnsupportedException` for a
+  program. For a program, `phabfive.Herald` has `search()`, `show()` and
+  `require_rule_search()`. See [Herald CLI](docs/herald-cli.md)
 * **A repository can name its workboard.** Add a `phabfive` object to the repository's
   `.arcconfig`, next to `phabricator.uri`:
   `"phabfive": {"tags": {"workboard": "dynatron"}}`. Inside that repository `maniphest
@@ -78,6 +94,10 @@
   `.git` directory to find the repository root, and in both of those `.git` is a file,
   so the repository's `.arcconfig` was silently ignored there. `phabfive user setup`
   had the same blind spot when it offered to create one
+* **A milestone is named by its name, not as a hashtag made of its ID.** Where phabfive
+  names a project for a policy, `--show-policy` printed a milestone as `#13`: a milestone
+  has no hashtag, and the number was its ID. It reads `Development (Sprint 1)` now, as
+  Phorge itself names it
 
 ## Upgrade Notes
 
@@ -94,10 +114,6 @@
 ## Upgrade Notes
 
 * **phabfive is configured with `PHORGE_HOST` and `PHORGE_TOKEN`.** `PHORGE_HOST` is the
-* **A milestone is named by its name, not as a hashtag made of its ID.** Where phabfive
-  names a project for a policy, `--show-policy` printed a milestone as `#13`: a milestone
-  has no hashtag, and the number was its ID. It reads `Development (Sprint 1)` now, as
-  Phorge itself names it
   instance, `phorge.example.com` or `https://phorge.example.com` - a bare host is reached
   over https, and a pasted `/api/` endpoint is forgiven - and it is both the Conduit
   endpoint phabfive calls, at `PHORGE_HOST/api/`, and the root of every link it returns.

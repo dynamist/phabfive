@@ -15,6 +15,7 @@ from phabfive.exceptions import (
     PhabfiveNotFoundException,
     PhabfiveRemoteException,
     PhabfiveTimeoutException,
+    PhabfiveUnsupportedException,
 )
 
 
@@ -24,6 +25,7 @@ from phabfive.exceptions import (
         (PhabfiveInputException, (PhabfiveConfigException, ValueError)),
         (PhabfiveNotFoundException, (PhabfiveDataException, LookupError)),
         (PhabfiveTimeoutException, (PhabfiveDataException,)),
+        (PhabfiveUnsupportedException, (PhabfiveDataException,)),
         (PhabfiveAPIException, (PhabfiveRemoteException,)),
         (PhabfiveConnectionException, (PhabfiveRemoteException,)),
     ],

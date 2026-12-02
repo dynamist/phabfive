@@ -75,7 +75,14 @@ MONOGRAM_SHORTCUT = {
     "K": ["passphrase", "show"],  # K123 → passphrase show K123
     "P": ["paste", "show"],  # P123 → paste show P123
     "R": ["diffusion", "repo", "show"],  # R123 → diffusion repo show R123
+    "H": ["herald", "show"],  # H123 → herald show H123
 }
+
+# A Herald rule's monogram. Kept out of MONOGRAMS on purpose: that table is
+# also the reference grammar of the spec format (phabfive.spec.references),
+# where a name it lists is one a spec key can take, and no spec key takes a
+# Herald rule.
+HERALD_MONOGRAM = "H[0-9]+"
 
 # Apps that support "X123 'text'" → "app comment X123 'text'" shortcut
 COMMENTS_SUPPORTED = ["maniphest", "paste"]
@@ -627,6 +634,39 @@ PASTE_STATUS_ACTIVE = "active"
 PASTE_STATUS_ARCHIVED = "archived"
 PASTE_STATUS_CHOICES = [PASTE_STATUS_ACTIVE, PASTE_STATUS_ARCHIVED]
 
+# herald.rule.search: HeraldRuleQuery declares no order of its own, so the
+# only orders are the two every cursor-paged query has, newest and oldest -
+# which for a rule is its H number, descending or ascending.
+HERALD_ORDER_FIELDS = ["created"]
+HERALD_ORDER_DIRECTIONS = {"created": "desc"}
+HERALD_ORDER_DEFAULT = "created"
+HERALD_ORDER_CHOICES = _order_choices(HERALD_ORDER_FIELDS, HERALD_ORDER_DIRECTIONS)
+HERALD_ORDER_SUGGESTIONS = {
+    "newest": "created",
+    "oldest": "created:asc",
+    "id": "created",
+}
+
+# What `herald search --status` takes. "active" is the rules that run: not
+# disabled, and for a personal rule, written by someone whose account still
+# is active. "disabled" is the rules switched off by hand. They are two
+# constraints of herald.rule.search rather than two values of one, which is
+# why there is no "inactive": the server answers active=false with the
+# disabled rules and nothing else.
+HERALD_STATUS_ACTIVE = "active"
+HERALD_STATUS_DISABLED = "disabled"
+HERALD_STATUS_ANY = "any"
+HERALD_STATUS_CHOICES = [
+    HERALD_STATUS_ACTIVE,
+    HERALD_STATUS_DISABLED,
+    HERALD_STATUS_ANY,
+]
+
+# The three kinds of rule HeraldRuleTypeConfig knows: one that applies to
+# everything, one that acts for its author alone, and one that hangs off a
+# single object, a repository say.
+HERALD_RULE_TYPES = ["global", "personal", "object"]
+
 
 __all__ = [
     "AutoOption",
@@ -645,6 +685,17 @@ __all__ = [
     "IO_URI_VALUES",
     "MACHINE_FORMATS",
     "COMMENTS_SUPPORTED",
+    "HERALD_MONOGRAM",
+    "HERALD_ORDER_CHOICES",
+    "HERALD_ORDER_DEFAULT",
+    "HERALD_ORDER_DIRECTIONS",
+    "HERALD_ORDER_FIELDS",
+    "HERALD_ORDER_SUGGESTIONS",
+    "HERALD_RULE_TYPES",
+    "HERALD_STATUS_ACTIVE",
+    "HERALD_STATUS_ANY",
+    "HERALD_STATUS_CHOICES",
+    "HERALD_STATUS_DISABLED",
     "MANIPHEST_ORDER_CHOICES",
     "MANIPHEST_ORDER_DEFAULT",
     "MANIPHEST_ORDER_DIRECTIONS",

@@ -10,6 +10,7 @@ CLI for [Phabricator](https://www.phacility.com/phabricator/) and [Phorge](https
 - **Paste** - Create, show, edit, search, and comment on pastes
 - **Diffusion** - Repository management, branches and tags, and URI configuration
 - **Projects** - Create, show, edit and search projects, subprojects and milestones, with their members and roles
+- **Herald** - Search and show Herald rules, with their conditions and actions
 - **Passphrase** - Search, list, and retrieve secrets (passwords, tokens, SSH keys, notes)
 - **User** - Search users and filter them by role, user info, and an interactive setup wizard
 
