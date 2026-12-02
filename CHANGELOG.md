@@ -94,6 +94,10 @@
 ## Upgrade Notes
 
 * **phabfive is configured with `PHORGE_HOST` and `PHORGE_TOKEN`.** `PHORGE_HOST` is the
+* **A milestone is named by its name, not as a hashtag made of its ID.** Where phabfive
+  names a project for a policy, `--show-policy` printed a milestone as `#13`: a milestone
+  has no hashtag, and the number was its ID. It reads `Development (Sprint 1)` now, as
+  Phorge itself names it
   instance, `phorge.example.com` or `https://phorge.example.com` - a bare host is reached
   over https, and a pasted `/api/` endpoint is forgiven - and it is both the Conduit
   endpoint phabfive calls, at `PHORGE_HOST/api/`, and the root of every link it returns.

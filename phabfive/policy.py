@@ -281,15 +281,24 @@ def _handle_name(phid, data):
     URI, the way it carries a Space's monogram there; a user's ``name`` is
     already the username.
 
+    A milestone has no hashtag, and its URI ends in its ID rather than in a
+    slug: ``/project/view/13/`` where a project's is ``/tag/infrastructure/``.
+    So it is named the way the instance names it, "Development (Sprint 1)",
+    rather than as ``#13``, which is no hashtag at all.
+
     Anything else - a custom policy rule, most often - is whatever the
     instance calls it, and the PHID when it calls it nothing.
     """
     kind = data.get("type")
     name = data.get("name") or data.get("fullName") or ""
-    slug = (data.get("uri") or "").rstrip("/").rsplit("/", 1)[-1]
+    path = (data.get("uri") or "").rstrip("/").rsplit("/", 2)
+    slug = path[-1]
 
-    if kind == "PROJ" and slug:
+    if kind == "PROJ" and slug and path[-2:-1] == ["tag"]:
         return f"#{slug}"
+
+    if kind == "PROJ":
+        return name or phid
 
     if kind == "USER" and (name or slug):
         return f"@{name or slug}"

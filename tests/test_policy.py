@@ -245,6 +245,26 @@ class TestNaming:
         assert names == {"PHID-PROJ-infra": "#infrastructure"}
         assert policy_label("PHID-PROJ-infra", names) == "#infrastructure"
 
+    def test_a_milestone_is_named_as_the_instance_names_it(self):
+        """It has no hashtag, and its URI ends in its ID, which is not one.
+
+        What a Phorge answers for the seeded Sprint 1 of Development.
+        """
+        phab = _phab(
+            phids={
+                "PHID-PROJ-sprint": {
+                    "type": "PROJ",
+                    "name": "Development (Sprint 1)",
+                    "fullName": "Development (Sprint 1)",
+                    "uri": "http://phorge.localhost/project/view/13/",
+                }
+            }
+        )
+
+        assert resolve_policy_names(phab, ["PHID-PROJ-sprint"]) == {
+            "PHID-PROJ-sprint": "Development (Sprint 1)"
+        }
+
     def test_a_user_is_named_by_username(self):
         phab = _phab(
             phids={
