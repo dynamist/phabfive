@@ -189,6 +189,9 @@ history, one request per task, and phabfive says so before it starts:
 WARNING - Filtering 476 tasks may take a while as each task requires fetching transition history from the API
 ```
 
+A `column:` made only of `in:` and `not:in:` costs nothing of the kind: where a task is now
+comes with the search itself, so it reads no history and gives no warning.
+
 Narrow the candidate set first — a `tag:`, a `status:` scope, a `created-after:` — or use an
 `order:` where you only wanted the important ones first.
 [`specs/search/release-readiness.yaml`](https://github.com/dynamist/phabfive/blob/main/specs/search/release-readiness.yaml) takes the second route deliberately, and its own comment

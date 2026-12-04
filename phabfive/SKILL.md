@@ -397,7 +397,14 @@ nothing and warns. AND a scope into the group: `--status='closed+in:Resolved'`,
 the server and fetches no history.
 
 These filters fetch each candidate task's full transaction history — one API call per
-task. On a broad search that is slow; narrow with `--tag` and `--limit` first.
+task. On a broad search that is slow; narrow with `--tag` and `--limit` first. A
+`--column` made only of `in:` and `not:in:` is the exception: the column a task is in now
+comes with the search, so it fetches no history.
+
+With several boards in `--tag`, `--column` is judged on each board the task is on, and the
+task is kept when one of them matches. `Metadata.MatchedBoards` (`--show-metadata`) names
+those boards, so `not:in:Icebox` keeps a task in Icebox on one board and Backlog on another,
+with only the second in `MatchedBoards`.
 
 `docs/maniphest-cli.md` in the repository has the full grammar with worked examples.
 
