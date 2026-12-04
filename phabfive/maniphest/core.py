@@ -644,7 +644,13 @@ class Maniphest(Phabfive):
         )
 
     def _task_matches_any_pattern(
-        self, task, task_phid, patterns, board_phids, transactions=None
+        self,
+        task,
+        task_phid,
+        patterns,
+        board_phids,
+        transactions=None,
+        column_info_cache=None,
     ):
         """Check if a task matches any of the given transition patterns."""
         return task_matches_any_pattern(
@@ -655,6 +661,7 @@ class Maniphest(Phabfive):
             board_phids,
             self._get_api_priority_map,
             transactions=transactions,
+            column_info_cache=column_info_cache,
         )
 
     def _build_task_display_data(
@@ -2616,6 +2623,9 @@ class Maniphest(Phabfive):
                 )
 
             filtered_tasks = []
+            # One project.column.search per board for the whole search, not
+            # one per task on it
+            column_info_cache = {}
 
             # Get board PHIDs for filtering (these are the project boards we're searching)
             search_board_phids = project_phids if tag and tag != "*" else []
@@ -2663,6 +2673,7 @@ class Maniphest(Phabfive):
                             column_patterns,
                             current_task_boards,
                             transactions=all_fetched_transactions,
+                            column_info_cache=column_info_cache,
                         )
                     )
 

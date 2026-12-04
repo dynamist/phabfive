@@ -591,9 +591,15 @@ def build_metadata_section(
     # Build matched boards
     if task_id in matching_boards_map:
         matching_board_phids = matching_boards_map[task_id]
-        board_names = [
-            project_phid_to_name.get(phid, "Unknown") for phid in matching_board_phids
-        ]
+        # Sorted as `Boards` is: the PHIDs come from a set, so unsorted the
+        # same search answered in a different order from one run to the next
+        board_names = sorted(
+            (
+                project_phid_to_name.get(phid, "Unknown")
+                for phid in matching_board_phids
+            ),
+            key=str.lower,
+        )
         metadata["MatchedBoards"] = board_names
     else:
         metadata["MatchedBoards"] = []

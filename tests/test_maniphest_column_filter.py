@@ -225,3 +225,30 @@ class TestTheQueryRecordsTheFilter:
         assert "column" not in query
         assert "priority" not in query
         assert "status" not in query
+
+
+@patch("phabfive.maniphest.core.Phabfive.__init__", return_value=None)
+class TestABoardsColumnsAreFetchedOncePerSearch:
+    """A board's columns cost one request per search, not one per task on it."""
+
+    def test_three_tasks_on_one_board_ask_for_its_columns_once(self, mock_init):
+        maniphest = _maniphest([_task(n, column=BACKLOG) for n in (1, 2, 3)])
+
+        kept = _run(
+            maniphest, tag="proj", column_patterns=parse_column_patterns("not:in:Done")
+        )
+
+        assert sorted(kept) == [1, 2, 3]
+        assert maniphest.phab.project.column.search.call_count == 1
+
+
+def test_matched_boards_are_in_alphabetical_order():
+    """The same search answers the same way every time."""
+    from phabfive.maniphest.formatters import build_metadata_section
+
+    names = {"PHID-PROJ-b": "zulu", "PHID-PROJ-a": "Alpha-Docs"}
+    metadata = build_metadata_section(
+        1, {1: {"PHID-PROJ-b", "PHID-PROJ-a"}}, {}, {}, names
+    )
+
+    assert metadata["MatchedBoards"] == ["Alpha-Docs", "zulu"]

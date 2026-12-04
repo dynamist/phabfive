@@ -207,7 +207,14 @@ def column_patterns_need_history(patterns):
 
 
 def task_matches_any_pattern(
-    phab, task, task_phid, patterns, board_phids, priority_map_func, transactions=None
+    phab,
+    task,
+    task_phid,
+    patterns,
+    board_phids,
+    priority_map_func,
+    transactions=None,
+    column_info_cache=None,
 ):
     """
     Check if a task matches any of the given transition patterns.
@@ -232,6 +239,10 @@ def task_matches_any_pattern(
     transactions : dict, optional
         Pre-fetched transactions dict with keys 'columns', 'priority', 'status'.
         If None, will fetch column transactions using the old method.
+    column_info_cache : dict, optional
+        Board PHID to its column info, shared by every task of one search.
+        Filled as boards are met, so a board's columns are fetched once per
+        search rather than once per task on it.
 
     Returns
     -------
@@ -273,7 +284,14 @@ def task_matches_any_pattern(
 
     # Check each board the task is on
     for board_phid in boards_here:
-        column_info = get_column_info(phab, board_phid)
+        if column_info_cache is None:
+            column_info = get_column_info(phab, board_phid)
+        elif board_phid in column_info_cache:
+            column_info = column_info_cache[board_phid]
+        else:
+            column_info = column_info_cache[board_phid] = get_column_info(
+                phab, board_phid
+            )
         current_column = get_current_column(task, board_phid, column_info)
 
         # Filter transactions to this board

@@ -94,6 +94,11 @@
   tag, the dates and the rest of the search, but not `--column`, `--priority` or
   `--status`, so a reader of `MatchedBoards` could not tell whether a column filter had
   run. They are recorded as written, `column: not:in:Icebox`
+* **`--column` asks for a board's columns once per search.** It asked once for every task
+  on the board. A search of 568 tasks on ten boards took seven minutes with
+  `not:in:Icebox`, and now takes as long as the same search without it, under a minute
+* **`MatchedBoards` is in alphabetical order**, as `Boards` is and as the documentation
+  said. It came from a set, so the same search answered in a different order each run
 * **`--column in:X` and `not:in:X` fetch no history.** The column a task is in now comes
   with the search, yet every column filter asked for each task's transactions, one
   request per task. Only `from:`, `to:`, `been:`, `never:`, `forward` and `backward`
