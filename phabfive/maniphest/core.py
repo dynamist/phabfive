@@ -50,6 +50,7 @@ from phabfive.maniphest.fetchers import (
     get_column_info,
 )
 from phabfive.maniphest.filters import (
+    column_patterns_need_history,
     task_matches_any_pattern,
     task_matches_priority_patterns,
     task_matches_project_patterns,
@@ -2563,7 +2564,9 @@ class Maniphest(Phabfive):
 
         # Determine which transaction types are needed before the loop
         # This allows us to fetch once per task instead of multiple times
-        need_columns = bool(column_patterns) or show_history
+        # `in:` and `not:in:` read the column a task is in now, which the
+        # search's own attachment carries; only the rest need its history
+        need_columns = column_patterns_need_history(column_patterns) or show_history
         need_priority = bool(priority_patterns) or show_history
         need_status = bool(status_patterns) or show_history
 

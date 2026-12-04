@@ -83,6 +83,17 @@
 
 ## Bug Fixes
 
+* **`--column` with several tags judges a task on its own boards.** Each board searched
+  was checked, and on a board the task is not on it has no column, so `not:in:Icebox` or
+  `never:Done` was true there and kept the task whatever column it sat in on its own
+  boards. `--tag a,b --column not:in:Icebox` therefore dropped a task only when it sat in
+  Icebox on every board searched.
+  A task is now kept when a board it is on matches, and `Metadata.MatchedBoards` names
+  only such boards
+* **`--column in:X` and `not:in:X` fetch no history.** The column a task is in now comes
+  with the search, yet every column filter asked for each task's transactions, one
+  request per task. Only `from:`, `to:`, `been:`, `never:`, `forward` and `backward`
+  still do
 * **A list of Spaces names every one that was not found.** `--space=S1,S5,S6,S8`, and
   `space:` in a search spec, stopped at the first Space the viewer cannot see, so a
   restricted token learned about S6 and S8 one failed run at a time. They are named
