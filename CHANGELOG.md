@@ -90,6 +90,10 @@
   Icebox on every board searched.
   A task is now kept when a board it is on matches, and `Metadata.MatchedBoards` names
   only such boards
+* **`Metadata.Query` names the transition filters.** `--show-metadata` recorded the
+  tag, the dates and the rest of the search, but not `--column`, `--priority` or
+  `--status`, so a reader of `MatchedBoards` could not tell whether a column filter had
+  run. They are recorded as written, `column: not:in:Icebox`
 * **`--column in:X` and `not:in:X` fetch no history.** The column a task is in now comes
   with the search, yet every column filter asked for each task's transactions, one
   request per task. Only `from:`, `to:`, `been:`, `never:`, `forward` and `backward`

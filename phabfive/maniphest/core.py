@@ -1873,6 +1873,16 @@ class Maniphest(Phabfive):
                 search_params["exclude"] = ",".join(
                     f"T{tid}" for tid in exclude_task_ids
                 )
+            # The transition filters, so a reader of MatchedBoards,
+            # MatchedPriority and MatchedStatus can tell "filtered, and these
+            # matched" from "not filtered at all"
+            for key, patterns in (
+                ("column", column_patterns),
+                ("priority", priority_patterns),
+                ("status", status_patterns),
+            ):
+                if patterns:
+                    search_params[key] = ",".join(str(p) for p in patterns)
 
         # Apply limit if specified
         if limit and len(result_data) > limit:
