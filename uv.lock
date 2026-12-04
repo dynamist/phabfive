@@ -959,7 +959,7 @@ wheels = [
 
 [[package]]
 name = "phabfive"
-version = "0.13.0.dev0"
+version = "0.13.0rc1"
 source = { editable = "." }
 dependencies = [
     { name = "anyconfig" },

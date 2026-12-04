@@ -1,4 +1,4 @@
-# Unreleased
+# 0.13.0 (2026-12-04)
 
 ## New Features
 
@@ -83,6 +83,11 @@
 
 ## Bug Fixes
 
+* **A task search of more than one page works on Phorge before 2023.49.** Run on PHP 8.1
+  or newer, those versions fail every `maniphest.search` page after the first with
+  `strlen(): Passing null to parameter #1` (upstream T15604). phabfive now sends the
+  cursor in a form those versions read, only after the server has failed in exactly
+  that way, so a server without the bug gets the requests it always did
 * **`--column` with several tags judges a task on its own boards.** Each board searched
   was checked, and on a board the task is not on it has no column, so `not:in:Icebox` or
   `never:Done` was true there and kept the task whatever column it sat in on its own
