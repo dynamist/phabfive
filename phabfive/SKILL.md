@@ -404,7 +404,7 @@ comes with the search, so it fetches no history.
 With several boards in `--tag`, `--column` is judged on each board the task is on, and the
 task is kept when one of them matches. `Metadata.MatchedBoards` (`--show-metadata`) names
 those boards, so `not:in:Icebox` keeps a task in Icebox on one board and Backlog on another,
-with only the second in `MatchedBoards`.
+with only the second in `MatchedBoards`. `Metadata.Query.column` says a column filter ran.
 
 `docs/maniphest-cli.md` in the repository has the full grammar with worked examples.
 

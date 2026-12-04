@@ -19,6 +19,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from phabfive.maniphest import filters
+from phabfive.maniphest.core import Maniphest
 from phabfive.maniphest.filters import (
     column_patterns_need_history,
     task_matches_any_pattern,
@@ -193,3 +194,34 @@ class TestTheSearchFetchesNoHistoryForIn:
         _run(maniphest, tag="proj", column_patterns=parse_column_patterns("never:Done"))
 
         maniphest._fetch_all_transactions.assert_called_once()
+
+
+@patch("phabfive.maniphest.core.Phabfive.__init__", return_value=None)
+class TestTheQueryRecordsTheFilter:
+    """`Metadata.Query` says a column filter ran, so `MatchedBoards` can be read."""
+
+    def _query(self, maniphest, **kwargs):
+        with patch.object(Maniphest, "_build_task_display_data") as build:
+            maniphest.task_search(show_metadata=True, **kwargs)
+
+        return build.call_args[1]["search_params"]
+
+    def test_the_column_filter_is_in_the_query(self, mock_init):
+        maniphest = _maniphest([_task(1, column=BACKLOG)])
+
+        query = self._query(
+            maniphest,
+            tag="proj",
+            column_patterns=parse_column_patterns("not:in:Icebox"),
+        )
+
+        assert query["column"] == "not:in:Icebox"
+
+    def test_no_filter_no_key(self, mock_init):
+        maniphest = _maniphest([_task(1, column=BACKLOG)])
+
+        query = self._query(maniphest, tag="proj")
+
+        assert "column" not in query
+        assert "priority" not in query
+        assert "status" not in query
