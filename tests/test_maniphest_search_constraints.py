@@ -155,8 +155,8 @@ def _maniphest(tasks=(), *, honour=(), pages=None):
         ]
     }
     maniphest._resolve_project_phids = MagicMock(return_value=[BOARD])
-    # in: conditions ask about current state, so no history is needed - but
-    # the filtering loop fetches it anyway, and a MagicMock is not a dict.
+    # in: conditions ask about current state and fetch no history; the
+    # priority and status ones still do, and a MagicMock is not a dict.
     maniphest._fetch_all_transactions = MagicMock(
         return_value={"columns": [], "priority": [], "status": []}
     )

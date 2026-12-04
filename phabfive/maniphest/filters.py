@@ -176,6 +176,36 @@ def task_matches_project_patterns(task, project_patterns, resolved_phids_by_patt
     return False
 
 
+#: The column conditions that ask only where a task is now. The search's
+#: own ``columns`` attachment answers them, so a filter made of nothing else
+#: needs no transaction history - which is one request per task.
+CURRENT_COLUMN_TYPES = frozenset({"in"})
+
+
+def column_patterns_need_history(patterns):
+    """Whether any condition in *patterns* asks about the task's past.
+
+    ``in:Icebox`` and ``not:in:Icebox`` are answered by the column a task is in
+    now; ``from:``, ``to:``, ``been:``, ``never:``, ``forward`` and
+    ``backward`` need its column transactions.
+
+    Parameters
+    ----------
+    patterns : list or None
+        ColumnPattern objects.
+
+    Returns
+    -------
+    bool
+        True when the transactions have to be fetched.
+    """
+    return any(
+        condition.get("type") not in CURRENT_COLUMN_TYPES
+        for pattern in patterns or ()
+        for condition in pattern.conditions
+    )
+
+
 def task_matches_any_pattern(
     phab, task, task_phid, patterns, board_phids, priority_map_func, transactions=None
 ):
@@ -193,7 +223,10 @@ def task_matches_any_pattern(
     patterns : list
         List of TransitionPattern objects
     board_phids : list
-        List of board PHIDs to check (typically the project being searched)
+        Board PHIDs to check, typically the projects being searched. Only
+        those the task is on are checked: on a board it is not on it has no
+        column, and ``not:in:X`` or ``never:X`` would match there, keeping
+        the task whatever column it is in on its own boards.
     priority_map_func : callable
         Function to get priority map (needed for fetch_all_transactions)
     transactions : dict, optional
@@ -210,11 +243,24 @@ def task_matches_any_pattern(
     if not patterns:
         return (True, [], set())  # No filtering needed
 
-    # Use pre-fetched transactions if provided, otherwise fetch
+    boards = task.get("attachments", {}).get("columns", {}).get("boards", {})
+    boards_here = [
+        board_phid
+        for board_phid in board_phids
+        if isinstance(boards, dict) and board_phid in boards
+    ]
+
+    if not boards_here:
+        return (False, [], set())
+
+    # Use pre-fetched transactions if provided, otherwise fetch them - but
+    # only when a condition asks about the past
     if transactions is not None and "columns" in transactions:
         column_transactions = transactions["columns"]
-    else:
+    elif column_patterns_need_history(patterns):
         column_transactions = fetch_task_transactions(phab, task_phid)
+    else:
+        column_transactions = []
 
     if not column_transactions and not any(
         any(cond.get("type") == "in" for cond in p.conditions) for p in patterns
@@ -226,7 +272,7 @@ def task_matches_any_pattern(
     matching_board_phids = set()
 
     # Check each board the task is on
-    for board_phid in board_phids:
+    for board_phid in boards_here:
         column_info = get_column_info(phab, board_phid)
         current_column = get_current_column(task, board_phid, column_info)
 
