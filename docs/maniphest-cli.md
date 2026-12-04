@@ -1622,7 +1622,7 @@ Metadata:
 ```
 
 The metadata section shows:
-- **MatchedBoards**: Which of the task's own boards satisfied the `--column` filter. A board searched that the task is not on is never one of them
+- **MatchedBoards**: Which of the task's own boards satisfied the `--column` filter, in alphabetical order. A board searched that the task is not on is never one of them
 - **MatchedPriority**: Whether the task matched the `--priority` filter
 - **MatchedStatus**: Whether the task matched the `--status` filter
 
