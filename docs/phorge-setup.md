@@ -7,9 +7,11 @@ This guide covers setting up a local Phorge instance for **developing** and **te
 **1. Start Phorge:**
 
 ```bash
-mise trust && make tools     # k3d, kubectl and kubeconform, pinned in mise.toml
+make tools     # k3d, kubectl and kubeconform, pinned in mise.toml
 make up
 ```
+
+`make tools` runs `mise install`, and the other targets run the tools through `mise exec`. You do not need to run `mise trust` first. mise asks for trust only when a config file can run code or change your environment, through `[env]`, hooks, tasks with secrets or template syntax, and this repository's `mise.toml` has none of those: it only pins tool versions. Be aware that `mise install` and `mise exec` trust the config they run from automatically, so after `make tools` mise trusts this checkout's `mise.toml`, and its git worktrees too. If a later commit adds `[env]` or hooks to the file, a shell with `mise activate` applies them as soon as you `cd` into the repository, without asking. Review changes to `mise.toml` when you pull, or turn on [paranoid mode](https://mise.jdx.dev/paranoid.html), which turns off automatic trust and ties trust to the file's contents. `mise trust --show` prints whether a directory's config is trusted, and `mise trust --untrust` withdraws it.
 
 `make up` creates the shared k3d cluster `dynamist` (or reuses it), builds the `dynamist/phorge` image, imports it into the cluster, deploys `k8s/overlays/local` into the namespace `phorge` and follows the logs until Phorge is ready, including the admin password recovery link. Docker is required, the cluster runs in it. See [Kubernetes Setup](#kubernetes-setup).
 
