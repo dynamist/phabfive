@@ -27,7 +27,7 @@ instance: start a disposable Phorge instead. It runs in a local k3d cluster, so 
 and [mise](https://mise.jdx.dev/):
 
 ```bash
-mise trust && make tools     # k3d, kubectl and kubeconform, pinned in mise.toml
+make tools                   # k3d, kubectl and kubeconform, pinned in mise.toml
 make up                      # build and deploy Phorge, follow the logs until it is ready
 
 export PHORGE_HOST=http://phorge.localhost
