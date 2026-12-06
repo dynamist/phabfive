@@ -1,69 +1,154 @@
 # Development Guide
 
-This guide covers everything you need to contribute to phabfive.
+This guide covers everything you need to contribute to phabfive. The first sections are what
+every change needs; [Advanced Topics](#advanced-topics) at the end is for changes to packaging,
+typing or the release artifacts.
 
 ## Quick Start
 
-Get from zero to working development environment in 2 steps:
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/). Everything else is
+installed into the project's virtual environment.
 
 ```bash
-# 1. Set up development environment
-make install         # or: uv sync --group dev
-
-# 2. Start local Phorge test instance (needs docker and mise, see docs/phorge-setup.md)
-mise trust && make tools
-make up
-```
-
-## Installation in a Development Environment
-
-This project uses [uv](https://github.com/astral-sh/uv) for dependency management:
-
-```bash
-# Install uv if you haven't already
-curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# Clone the repository
 git clone https://github.com/dynamist/phabfive.git
 cd phabfive
+make install          # or: uv sync --group dev
 
-# Create virtual environment and install dependencies
-uv sync --group dev
-
-# Run the CLI during development
+uv run pytest         # the unit tests need no Phorge
 uv run phabfive --help
 ```
 
-## Running phabfive
+`uv run phabfive` runs the CLI from your working tree, so a change is live as soon as you save it.
 
-The recommended way to run phabfive during development is with `uv run`:
+### Run It Against a Local Phorge
+
+Commands that talk to a server need one. Never try out commands that change data on a real
+instance: start a disposable Phorge instead. It runs in a local k3d cluster, so it needs Docker
+and [mise](https://mise.jdx.dev/):
 
 ```bash
-# Run phabfive commands directly
-uv run phabfive --help
+mise trust && make tools     # k3d, kubectl and kubeconform, pinned in mise.toml
+make up                      # build and deploy Phorge, follow the logs until it is ready
+
+export PHORGE_HOST=http://phorge.localhost
+export PHORGE_TOKEN=api-supersecr3tapikeyfordevelop1
 uv run phabfive user whoami
-uv run phabfive diffusion repo list
 uv run phabfive maniphest search --tag '*'
 ```
 
-### Building the container image
+The instance comes seeded with users, projects, tasks and repositories, and anything you
+create, edit or delete there is safe to lose. `make down` stops it and keeps the data,
+`make reset` throws it away. The [Phorge Setup](phorge-setup.md) guide describes the seed
+data, other Phorge versions and troubleshooting.
 
-The `Dockerfile` builds a scratch image holding phabfive and a uv-managed Python under `/opt/phabfive`. The build runs `scripts/smoke.py` against the result in a `test` stage, and the final `scratch` stage copies from that stage -- so an image that cannot run is never produced.
+## Before You Commit
 
-```bash
-make image             # phabfive:gnu, for glibc based images
-make image LIBC=musl   # phabfive:musl, for Alpine based images
-```
-
-The image can't run by itself. To try it, copy it into another image:
+CI fails on unformatted code and on type errors, so run these before every commit:
 
 ```bash
-printf 'FROM debian:trixie-slim\nCOPY --from=phabfive:gnu /opt/phabfive /opt/phabfive\nENTRYPOINT ["/opt/phabfive/bin/phabfive"]\n' \
-  | docker build -t phabfive-try -
-docker run --rm phabfive-try --help
+uv run ruff check phabfive/ tests/
+uv run ruff format phabfive/ tests/
+uv run mypy
+uv run pytest
 ```
 
-## Smoke Test a Build
+The repository also has a [pre-commit](https://pre-commit.com/) configuration that runs ruff,
+mypy and a set of file checks on every commit. To use it, install the hooks once:
+
+```bash
+uvx pre-commit install
+```
+
+One of its hooks runs [trufflehog](https://github.com/trufflesecurity/trufflehog) to catch
+committed secrets, so it has to be on your `PATH`.
+
+## Running Tests
+
+`pytest` runs the unit tests, which need no server:
+
+```bash
+uv run pytest                        # every unit test
+uv run pytest tests/test_foo.py      # one file
+uv run pytest -k test_name           # tests matching a name
+```
+
+[tox](https://tox.wiki/) runs them on every supported Python version (3.11 to 3.14), using uv
+through `tox-uv`. Versions you do not have installed are skipped by `make test`:
+
+```bash
+make test                     # every environment
+uv run tox -e py313           # one Python version
+uv run tox -e coverage        # coverage report
+uv run tox -e mkdocs          # build the docs the way CI does
+```
+
+### End-to-End Tests
+
+Two more suites run against the [local Phorge](#run-it-against-a-local-phorge). A plain
+`pytest` skips them:
+
+```bash
+make test-e2e                        # the phabfive CLI against the deployed Phorge
+make test-e2e PYTEST_ARGS="-k whoami"
+make test-k8s                        # the deployment itself: seed data, ingress, isolation
+```
+
+Run `make test-e2e` when you change how phabfive talks to Phorge. To test against another
+Phorge or Phabricator version, see [Phorge Versions](phorge-setup.md#phorge-versions); which
+versions phabfive supports is in the [Support Matrix](support-matrix.md).
+
+## Pull Requests
+
+Pull requests are merged with rebase only, so keep each commit meaningful on its own.
+
+Two workflows check a pull request:
+
+- **Tests** runs the unit tests on every supported Python version and OS, then ruff, mypy and
+  the docs build. A pull request that only changes documentation runs a single leg.
+- **Kubernetes** validates the manifests, then deploys Phorge in k3d and runs the end-to-end
+  tests. The deployment takes about four minutes, so a pull request only gets it when it is
+  not a draft and touches something that can affect it: `phabfive/`, `k8s/`, `phorge/`,
+  `tests/k8s/`, `tests/e2e/`, `scripts/*.sh`, `Makefile`, `mise.toml`, `pyproject.toml`,
+  `uv.lock` or the workflow itself. The job summary of `Should we deploy?` says which rule
+  decided.
+
+So a green pull request has not necessarily met a real Phorge. To deploy anyway, for a draft or
+a change the rules skip, add the `ci:k8s` label. It sticks, so later pushes keep deploying:
+
+```bash
+gh pr edit <number> --add-label ci:k8s
+```
+
+A `ci:phorge-<branch or tag>` or `ci:phabricator-<branch>` label tests those versions instead
+of `stable`, see [Testing Against the Cluster](phorge-setup.md#testing-against-the-cluster).
+
+## Building the Docs
+
+The documentation is built with [MkDocs](https://www.mkdocs.org/) from `docs/`:
+
+```bash
+make docs             # serve with live reload at http://127.0.0.1:8000
+```
+
+CI builds it with `--strict`, so a warning such as a broken link fails the pull request. A new
+page also needs an entry in the `nav` of `mkdocs.yml`. `uv run tox -e mkdocs` runs the same build locally.
+
+## Advanced Topics
+
+### Type Checking Details
+
+mypy checks `phabfive/` with the configuration under `[tool.mypy]` in `pyproject.toml`. The
+pre-commit hook runs the same `uv run mypy`, over the whole package whenever a file under
+`phabfive/` changes, and the version comes from `uv.lock`, so the hook and CI cannot disagree.
+
+mypy runs with `no_implicit_reexport`, which is what a consumer's mypy applies to
+`from phabfive import Maniphest`. A module that re-exports a name has to say so, with `__all__`
+or a redundant alias (`from phabfive.constants import is_machine_format as is_machine_format`),
+and the `TYPE_CHECKING` block in `phabfive/__init__.py` is checked along with everything else.
+The only modules allowed to lack types are `phabricator` and the optional `ptpython`, listed by
+name; add a narrow `# type: ignore[code]` rather than widening that list or ignoring a module.
+
+### Smoke Test a Build
 
 The unit tests run against the source tree in the locked dev environment. That is not
 what users get, and it is why an undeclared `click` dependency stayed invisible until
@@ -81,118 +166,27 @@ python scripts/smoke.py --venv .venv            # check an existing venv
 python scripts/smoke.py --executable dist/phabfive   # check a PyInstaller build
 ```
 
-The same script gates every artifact in the release workflow and the container image
-build, so what you run locally is what CI runs.
+Run it after changing dependencies or packaging. The same script gates every artifact in the
+release workflow and the container image build, so what you run locally is what CI runs.
 
-## Run Unit Tests
+### Building the Container Image
 
-This repo uses `pytest` as the test runner and `tox` to orchestrate tests for various Python versions (3.11-3.14).
-
-**Quick test run:**
+The `Dockerfile` builds a scratch image holding phabfive and a uv-managed Python under `/opt/phabfive`. The build runs `scripts/smoke.py` against the result in a `test` stage, and the final `scratch` stage copies from that stage -- so an image that cannot run is never produced.
 
 ```bash
-# Run tests with current Python version
-uv run pytest
-
-# Run linting and type checking
-uv run ruff check phabfive/ tests/
-uv run mypy
+make image             # phabfive:gnu, for glibc based images
+make image LIBC=musl   # phabfive:musl, for Alpine based images
 ```
 
-**Testing across all Python versions:**
+The image can't run by itself. To try it, copy it into another image:
 
 ```bash
-# Run all Python versions
-make test
-# or
-uv run tox
-
-# Run specific environment
-uv run tox -e py313
-uv run tox -e py311
-
-# Run linting
-uv run tox -e flake8
-
-# Run type checking
-uv run tox -e mypy
-
-# Run coverage report
-uv run tox -e coverage
+printf 'FROM debian:trixie-slim\nCOPY --from=phabfive:gnu /opt/phabfive /opt/phabfive\nENTRYPOINT ["/opt/phabfive/bin/phabfive"]\n' \
+  | docker build -t phabfive-try -
+docker run --rm phabfive-try --help
 ```
 
-With `tox-uv`, tox automatically uses uv for fast dependency resolution and isolated testing environments.
+### Releasing
 
-## Local Phorge Instance
-
-For instructions on setting up a local Phorge instance for testing, see [Phorge Setup Guide](phorge-setup.md).
-
-## Continuous Integration
-
-`Tests` runs on every pull request. The `Kubernetes` workflow builds a k3d cluster and a Phorge
-image to run `make ci-test` against it, which takes about four minutes, so it is gated: it deploys
-on pushes to `main`, and on a pull request only when the pull request is not a draft and touches
-something that can affect the deployment (`k8s/`, `phorge/`, `tests/k8s/`, `tests/e2e/`,
-`phabfive/`, `Makefile`, `mise.toml`, `pyproject.toml`, `uv.lock`, or the workflow itself).
-
-To run it on a pull request the rules would skip - a draft, or a change it does not consider
-relevant - add the `ci:k8s` label:
-
-```bash
-gh pr edit <number> --add-label ci:k8s
-```
-
-The label sticks, so later pushes to the same branch keep deploying. The `Should we deploy?` job
-summary always says which rule decided.
-
-## Building the Docs
-
-For documentation updates:
-
-```bash
-# Install with docs dependencies
-uv sync --group docs
-
-# Serve the docs
-uv run mkdocs serve
-```
-
-Navigate to <http://127.0.0.1:8000> to view the rendered documentation.
-
-The documentation is built using [mkdocs](https://www.mkdocs.org/).
-
-## Code Style and Linting
-
-This project uses:
-
-- **ruff** for linting and formatting
-- **mypy** for type checking `phabfive/`, configured under `[tool.mypy]` in `pyproject.toml`
-- **pytest** for testing
-
-Before submitting changes:
-
-```bash
-# Lint and format
-uv run ruff check phabfive/ tests/
-uv run ruff format phabfive/ tests/
-
-# Type check
-uv run mypy
-
-# Run tests
-uv run pytest
-
-# Or run everything with tox
-uv run tox
-```
-
-`Tests` runs ruff and mypy on Python 3.13, so a type error fails a pull request. The pre-commit
-hook runs the same `uv run mypy`, over the whole package whenever a file under `phabfive/`
-changes: the version comes from `uv.lock`, so the hook and CI cannot disagree about it.
-
-mypy checks `phabfive` with `no_implicit_reexport`, which is what a consumer's mypy applies to
-`from phabfive import Maniphest`. A module that re-exports a name has to say so, with `__all__`
-or a redundant alias (`from phabfive.constants import is_machine_format as is_machine_format`),
-and the `TYPE_CHECKING` block in `phabfive/__init__.py` is checked along with everything else.
-The only modules allowed to lack types are `phabricator` and the optional `ptpython`, listed by
-name; add a narrow `# type: ignore[code]` rather than widening that list or ignoring a module.
+Publishing to PyPI, the standalone executables and the container image is described in the
+[Release Process](releasing.md).
