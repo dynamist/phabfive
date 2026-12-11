@@ -63,10 +63,10 @@ test = [
   # Capped until dynamist/phabfive#322, 0.16 widened the default rule set
   "ruff>=0.15.22,<0.16",
   "types-appdirs>=1.4.3.5",
-  "types-pyyaml>=6.0.12.20261122",
+  "types-pyyaml>=6.0.12.20261206",
   "types-requests>=2.33.0.20261030",
 ]
-dev = [{ include-group = "test" }, "tox>=4.67.17", "tox-uv>=1.37.10"]
+dev = [{ include-group = "test" }, "tox>=4.67.21", "tox-uv>=1.37.12"]
 
 [project.scripts]
 phabfive = "phabfive.cli:cli_entrypoint"
