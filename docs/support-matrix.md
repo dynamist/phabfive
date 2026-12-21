@@ -2,7 +2,7 @@
 
 Which Phorge and Phabricator versions phabfive works with, and what does not work where. Every row here comes from running phabfive's test suites against that version, see [How This Is Tested](#how-this-is-tested).
 
-Last measured on [2026-12-14](https://github.com/dynamist/phabfive/actions/runs/49384760764).
+Last measured on [2026-12-21](https://github.com/dynamist/phabfive/actions/runs/50791080399).
 
 ## Versions
 
