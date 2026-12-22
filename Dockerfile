@@ -11,7 +11,7 @@
 ARG LIBC=gnu
 
 FROM debian:trixie-slim AS base-gnu
-FROM alpine:3.24 AS base-musl
+FROM alpine:3.25 AS base-musl
 
 FROM base-${LIBC} AS builder
 
